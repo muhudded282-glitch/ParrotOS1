@@ -21,15 +21,14 @@ jobs:
         run: |
           mkdir -p /tmp/parrot_build && cd /tmp/parrot_build
           lb config \
-            --distribution trixie \
+            --distribution bookworm \
             --architectures amd64 \
             --binary-images iso-hybrid \
             --iso-application "Parrot OS" \
             --iso-publisher "Parrot OS" \
             --iso-volume "PARROT_OS" \
-            --bootloaders "grub-efi" \
             --debian-installer live \
-            --debian-installer-distribution trixie \
+            --debian-installer-distribution bookworm \
             --archive-areas "main contrib non-free non-free-firmware"
 
           mkdir -p config/package-lists
@@ -59,7 +58,6 @@ jobs:
           python3
           EOF
 
-          # Хук настройки самой системы (убираем Debian из всех системных файлов)
           mkdir -p config/hooks/live
           cat << 'HOOK' > config/hooks/live/01-customize.hook.chroot
           #!/bin/bash
@@ -83,7 +81,6 @@ jobs:
           echo "Parrot OS" > /etc/issue.net
           echo "parrot-os" > /etc/hostname
 
-          # Зелено-желтые обои
           mkdir -p /usr/share/backgrounds
           python3 -c '
           import zlib, struct
@@ -103,7 +100,6 @@ jobs:
               f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(bytes(raw), 1)) + chunk(b"IEND", b""))
           '
 
-          # Фон и логотип экрана входа LightDM (убираем логотип Debian)
           cat << 'EOF' > /etc/lightdm/lightdm-gtk-greeter.conf
           [greeter]
           background=/usr/share/backgrounds/parrot-wallpaper.png
@@ -112,7 +108,6 @@ jobs:
           cursor-theme-name=Bibata-Modern-Amber
           EOF
 
-          # Тема рабочего стола MATE
           mkdir -p /etc/skel/.config/autostart
           cat << 'EOF' > /etc/skel/.config/autostart/parrot-style.desktop
           [Desktop Entry]
@@ -122,7 +117,6 @@ jobs:
           X-MATE-Autostart-enabled=true
           EOF
 
-          # Скрипт попугая parrotfetch и алиас neofetch
           cat << 'EOF' > /usr/local/bin/parrotfetch
           #!/bin/bash
           Y=$'\033[1;33m'; G=$'\033[1;32m'; R=$'\033[1;31m'; N=$'\033[0m'
@@ -165,7 +159,6 @@ jobs:
           HOOK
           chmod +x config/hooks/live/01-customize.hook.chroot
 
-          # Хук очистки меню загрузчика GRUB и всех файлов ISO от слова Debian
           mkdir -p config/hooks/normal
           cat << 'BHOOK' > config/hooks/normal/02-rebrand-iso.hook.binary
           #!/bin/bash
@@ -184,3 +177,4 @@ jobs:
         with:
           name: ParrotOS
           path: /tmp/ParrotOS.iso
+
